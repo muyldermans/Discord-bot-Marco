@@ -64,4 +64,9 @@ async def on_message(message):
     await bot.process_commands(message)
 
 
+TOKEN = os.getenv("TOKEN")
+
+if not TOKEN:
+    raise RuntimeError("TOKEN ontbreekt!")
+
 bot.run(TOKEN)
