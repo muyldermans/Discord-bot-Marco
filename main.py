@@ -1,16 +1,18 @@
+
 import discord
 from discord.ext import commands
 from collections import defaultdict
 from datetime import datetime
+from zoneinfo import ZoneInfo
 import os
 
-# 🔑 token komt uit Render Environment Variables
 TOKEN = os.getenv("TOKEN")
 
-# 🟡 VERVANG DIT door je echte kanaal-ID
 LIMITED_CHANNEL_ID = 1343001012553912371
+DAILY_LIMIT = 4
 
-DAILY_LIMIT = 5
+if not TOKEN:
+    raise RuntimeError("TOKEN ontbreekt in Render!")
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -18,7 +20,7 @@ intents.message_content = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 user_message_counts = defaultdict(int)
-current_day = datetime.utcnow().day
+current_day = datetime.now(ZoneInfo("Europe/Brussels")).date()
 
 
 @bot.event
@@ -30,29 +32,29 @@ async def on_ready():
 async def on_message(message):
     global current_day
 
-    # ignore bots
     if message.author.bot:
         return
 
-    # reset per dag
-    now = datetime.utcnow()
-    if now.day != current_day:
-        user_message_counts.clear()
-        current_day = now.day
+    today = datetime.now(ZoneInfo("Europe/Brussels")).date()
 
-    # alleen in specifiek kanaal
+    if today != current_day:
+        user_message_counts.clear()
+        current_day = today
+
     if message.channel.id == LIMITED_CHANNEL_ID:
         user_id = message.author.id
 
-        # limiet check
         if user_message_counts[user_id] >= DAILY_LIMIT:
-            await message.delete()
+            try:
+                await message.delete()
+            except discord.Forbidden:
+                print("Geen toestemming om berichten te verwijderen.")
 
             try:
                 await message.author.send(
-                    "Je mag maar 5 berichten per dag sturen in dit kanaal."
+                    "Je mag maar 4 liedjes aanvragen per uitzending van NumberOne!"
                 )
-            except:
+            except discord.Forbidden:
                 pass
 
             return
